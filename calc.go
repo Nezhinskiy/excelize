@@ -6115,11 +6115,21 @@ func (fn *formulaFuncs) POISSON(argsList *list.List) formulaArg {
 		summer := 0.0
 		floor := math.Floor(x.Number)
 		for i := 0; i <= int(floor); i++ {
-			summer += math.Pow(mean.Number, float64(i)) / fact(float64(i))
+			summer += poissonPMF(float64(i), mean.Number)
 		}
-		return newNumberFormulaArg(math.Exp(0-mean.Number) * summer)
+		return newNumberFormulaArg(summer)
 	}
-	return newNumberFormulaArg(math.Exp(0-mean.Number) * math.Pow(mean.Number, x.Number) / fact(x.Number))
+	return newNumberFormulaArg(poissonPMF(x.Number, mean.Number))
+}
+
+// poissonPMF returns the Poisson probability of x events. It is calculated
+// from logarithms where the power or the factorial is out of range.
+func poissonPMF(x, mean float64) float64 {
+	if p := math.Exp(0-mean) * math.Pow(mean, x) / fact(x); p > 0 && !math.IsInf(p, 0) {
+		return p
+	}
+	logFact, _ := math.Lgamma(x + 1)
+	return math.Exp(x*math.Log(mean) - mean - logFact)
 }
 
 // prepareProbArgs checking and prepare arguments for the formula function
